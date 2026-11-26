@@ -1964,6 +1964,11 @@ function renderEpicOptions() {
   updateFilterToggleSummary();
 }
 
+// Compact hours for the orphan warning: 20h, 3.5h, 0h.
+function formatLoggedHours(value) {
+  return `${Number(Number(value || 0).toFixed(2))}h`;
+}
+
 function renderOrphanWarning(issues, jiraBaseUrl) {
   if (!issues?.length) {
     orphanWarning.innerHTML = "";
@@ -1972,6 +1977,7 @@ function renderOrphanWarning(issues, jiraBaseUrl) {
   }
 
   const count = issues.length;
+  const totalHours = issues.reduce((sum, issue) => sum + Number(issue.timeSpent || 0), 0);
   const items = issues
     .map((issue) => {
       const key = escapeHtml(issue.key);
@@ -1985,7 +1991,7 @@ function renderOrphanWarning(issues, jiraBaseUrl) {
         <li>
           <span class="orphan-key">${keyMarkup}</span>
           <span class="orphan-summary">${escapeHtml(issue.summary)}${labels ? `<span class="orphan-labels">${labels}</span>` : ""}</span>
-          <span class="orphan-meta">${escapeHtml(issue.issueType)}${issue.status ? ` · ${escapeHtml(issue.status)}` : ""}</span>
+          <span class="orphan-meta">${escapeHtml(issue.issueType)}${issue.status ? ` · ${escapeHtml(issue.status)}` : ""} · ${formatLoggedHours(issue.timeSpent)}</span>
         </li>
       `;
     })
@@ -1995,7 +2001,7 @@ function renderOrphanWarning(issues, jiraBaseUrl) {
     <div class="orphan-warning-head">
       <span class="orphan-warning-icon" aria-hidden="true">!</span>
       <div>
-        <strong>${count} ${count === 1 ? "task or bug has" : "tasks or bugs have"} no parent epic</strong>
+        <strong>${count} ${count === 1 ? "task or bug has" : "tasks or bugs have"} no parent epic (${formatLoggedHours(totalHours)} logged)</strong>
         <p>Time logged on ${count === 1 ? "it" : "these"} is not included in the report. Link ${count === 1 ? "it" : "them"} to an epic in Jira to count ${count === 1 ? "it" : "them"}.</p>
       </div>
     </div>

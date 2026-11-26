@@ -40,10 +40,10 @@ function fakeJira({ orphanIssues = [], onOrphanSearch } = {}) {
   return { fetch, orphanJqls };
 }
 
-function issue(key, type, labels = []) {
+function issue(key, type, labels = [], timeFields = {}) {
   return {
     key,
-    fields: { summary: `${key} summary`, issuetype: { name: type }, status: { name: "Done" }, labels },
+    fields: { summary: `${key} summary`, issuetype: { name: type }, status: { name: "Done" }, labels, ...timeFields },
   };
 }
 
@@ -87,6 +87,27 @@ test("orphan warning lists only tasks and bugs, with only billable labels", asyn
     ]
   );
   assert.ok(res.body.jiraBaseUrl.startsWith("https://"));
+});
+
+test("orphan warning reports time logged so far, including sub-tasks", async () => {
+  const { fetch } = fakeJira({
+    orphanIssues: [
+      issue("ALS-30", "Bug", [], { timespent: 3600, aggregatetimespent: 20 * 3600 }),
+      issue("ALS-31", "Task", [], { timespent: 5400 }),
+      issue("ALS-32", "Task"),
+    ],
+  });
+
+  const res = await callEpics(fetch);
+
+  assert.deepEqual(
+    res.body.orphanIssues.map(({ key, timeSpent }) => ({ key, timeSpent })),
+    [
+      { key: "ALS-30", timeSpent: 20 },
+      { key: "ALS-31", timeSpent: 1.5 },
+      { key: "ALS-32", timeSpent: 0 },
+    ]
+  );
 });
 
 test("orphan lookup retries without Epic Link when the field does not exist", async () => {
